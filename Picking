@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Excel Cloud</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto p-6 space-y-10">
+    
+    <header class="text-center space-y-2">
+      <h1 class="text-4xl font-extrabold tracking-tight">
+        <span class="text-red-400">PICKING</span> <span class="text-blue-400">DECORACIÓN</span>
+      </h1>
+      <p class="text-lg text-gray-300">Excel compartido en la nube</p>
+    </header>
+
+    <!-- Cargar archivo -->
+    <main class="space-y-8">
+      <div class="flex flex-col items-center space-y-4">
+        <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" 
+               class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4
+                      file:rounded-full file:border-0 file:text-sm file:font-semibold
+                      file:bg-blue-500 file:text-white hover:file:bg-blue-600"/>
+        <button onclick="uploadFile()" 
+                class="px-6 py-2 bg-green-500 hover:bg-green-600 rounded-full font-semibold shadow-lg transition">
+          Subir a la nube
+        </button>
+      </div>
+
+      <!-- Opciones sobre archivo -->
+      <div id="fileActions" class="hidden text-center space-y-4">
+        <p class="text-gray-400">Acciones sobre tu archivo:</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a id="viewLink" target="_blank" class="px-4 py-2 bg-blue-500 rounded-full hover:bg-blue-600">Abrir</a>
+          <a id="editLink" target="_blank" class="px-4 py-2 bg-yellow-500 rounded-full hover:bg-yellow-600">Editar en Sheets</a>
+          <a id="downloadLink" download class="px-4 py-2 bg-purple-500 rounded-full hover:bg-purple-600">Descargar</a>
+          <button onclick="deleteFile()" class="px-4 py-2 bg-red-500 rounded-full hover:bg-red-600">Borrar</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Novedades -->
+    <section class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 shadow-xl space-y-4">
+      <h2 class="text-2xl font-bold text-pink-400">Novedades</h2>
+      <input id="nombre" type="text" placeholder="Tu nombre" 
+             class="w-full rounded-lg px-4 py-2 bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-pink-500"/>
+      <textarea id="comentario" placeholder="Tus comentarios" rows="3" 
+             class="w-full rounded-lg px-4 py-2 bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-pink-500"></textarea>
+      <button onclick="guardarComentario()" class="px-6 py-2 bg-pink-500 hover:bg-pink-600 rounded-full font-semibold shadow-lg transition">
+        Enviar
+      </button>
+      <div id="comentarios" class="mt-4 space-y-2 text-sm text-gray-300"></div>
+    </section>
+  </div>
+
+  <script>
+    // 🔹 Pega tu configuración aquí
+    const firebaseConfig = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU_DOMINIO.firebaseapp.com",
+      projectId: "TU_PROYECTO",
+      storageBucket: "TU_BUCKET.appspot.com",
+      messagingSenderId: "XXX",
+      appId: "XXX"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const storage = firebase.storage();
+    let currentFileName = "";
+
+    async function uploadFile() {
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return alert("Selecciona un archivo");
+      currentFileName = Date.now() + "_" + file.name;
+      const storageRef = storage.ref('excel/' + currentFileName);
+      await storageRef.put(file);
+      const url = await storageRef.getDownloadURL();
+
+      document.getElementById('fileActions').classList.remove('hidden');
+      document.getElementById('viewLink').href = url;
+      document.getElementById('downloadLink').href = url;
+      document.getElementById('editLink').href = `https://docs.google.com/spreadsheets/u/0/create?usp=drive_web&upload=${url}`;
+    }
+
+    async function deleteFile() {
+      if (!currentFileName) return;
+      const storageRef = storage.ref('excel/' + currentFileName);
+      await storageRef.delete();
+      alert("Archivo borrado");
+      document.getElementById('fileActions').classList.add('hidden');
+    }
+
+    function guardarComentario() {
+      const nombre = document.getElementById("nombre").value;
+      const comentario = document.getElementById("comentario").value;
+      if (!nombre || !comentario) return alert("Completa ambos campos");
+      const div = document.createElement("div");
+      div.textContent = `${nombre}: ${comentario}`;
+      document.getElementById("comentarios").appendChild(div);
+      document.getElementById("nombre").value = "";
+      document.getElementById("comentario").value = "";
+    }
+  </script>
+</body>
+</html>
